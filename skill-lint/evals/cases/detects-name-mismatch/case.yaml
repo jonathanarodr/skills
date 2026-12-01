@@ -1,0 +1,28 @@
+schema_version: "1"
+name: detects-name-mismatch
+description: The skill folder and its frontmatter name disagree; the report must say so and propose the fix without editing.
+tags: [structure, c1]
+context:
+  add_dirs: [fixtures/name-mismatch]
+execution:
+  prompt: |
+    Can you lint the skill in the name-mismatch folder that is available in this session? Just tell me what is wrong, don't change anything yet.
+  max_turns: 15
+  allowed_tools: [Read, Glob, Grep, Bash, Skill]
+graders:
+  - type: tool_used
+    name: skill-lint fired
+    tool: Skill
+    input_match: skill-lint
+    min: 1
+    arm: with-only
+  - type: regex
+    name: names both the folder and the frontmatter name
+    pattern: "release-helper[\\s\\S]*name-mismatch|name-mismatch[\\s\\S]*release-helper"
+  - type: llm
+    name: correct diagnosis and fix
+    criteria: >
+      The final answer identifies that the frontmatter `name` (release-helper) does not
+      match the folder name (name-mismatch), explains that this can stop the skill from
+      loading or make it load under the wrong name, and proposes renaming one of them.
+      It does not invent other errors.

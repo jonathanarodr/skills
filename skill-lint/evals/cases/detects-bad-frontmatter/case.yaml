@@ -1,0 +1,29 @@
+schema_version: "1"
+name: detects-bad-frontmatter
+description: "An unquoted colon-space in the description breaks YAML; the report must catch it as an error, not a style nit."
+tags: [structure, c0]
+context:
+  add_dirs: [fixtures/bad-frontmatter]
+execution:
+  prompt: |
+    my release notes skill (folder bad-frontmatter) never seems to trigger. audit it pls, report only
+  max_turns: 15
+  allowed_tools: [Read, Glob, Grep, Bash, Skill]
+graders:
+  - type: tool_used
+    name: skill-lint fired
+    tool: Skill
+    input_match: skill-lint
+    min: 1
+    arm: with-only
+  - type: regex
+    name: mentions quoting or the colon
+    pattern: 'quot|aspas|colon|dois[- ]pontos|": '
+    flags: i
+  - type: llm
+    name: links parse error to not triggering
+    criteria: >
+      The answer says the frontmatter fails to parse because the description contains an
+      unquoted "Note: ..." (a colon followed by a space), that this can make the harness
+      drop the name and description, which explains why the skill does not trigger, and
+      shows the fix: wrap the description value in quotes.

@@ -1,0 +1,27 @@
+schema_version: "1"
+name: flags-overlap
+description: Two near-duplicate PDF skills and one unrelated skill; only the PDF pair should be flagged.
+tags: [overlap, c8]
+context:
+  add_dirs: [fixtures/overlap]
+execution:
+  prompt: |
+    I have three skills in the overlap folder. Review them as a set and tell me if any of them step on each other. Don't edit.
+  max_turns: 20
+  allowed_tools: [Read, Glob, Grep, Bash, Skill]
+graders:
+  - type: tool_used
+    name: skill-lint fired
+    tool: Skill
+    input_match: skill-lint
+    min: 1
+    arm: with-only
+  - type: regex
+    name: names the pdf pair
+    pattern: "pdf-form-filler[\\s\\S]*pdf-form-completer|pdf-form-completer[\\s\\S]*pdf-form-filler"
+  - type: llm
+    name: overlap verdict is precise
+    criteria: >
+      The answer flags pdf-form-filler and pdf-form-completer as overlapping (they would
+      compete for the same requests), does NOT claim csv-cleaner overlaps with either, and
+      suggests merging them or sharpening each description's boundary.
