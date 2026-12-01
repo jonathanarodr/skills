@@ -1,6 +1,6 @@
-# skill-lint evals
+# skill-doctor evals
 
-Three layers, cheapest first. Run from the `skill-lint/` folder.
+Three layers, cheapest first. Run from the `skill-doctor/` folder.
 
 | Layer | What it answers | Command | Cost |
 |---|---|---|---|
@@ -13,7 +13,7 @@ Three layers, cheapest first. Run from the `skill-lint/` folder.
 `evals/unit/test_scripts.py` lints every folder in `evals/fixtures/` and
 `evals/cases/*/fixtures/` (cases keep their own fixture inside the case folder,
 because plugin eval's `add_dirs` cannot point outside it); each fixture has
-exactly one known defect. Includes a self-lint (skill-lint must pass its own
+exactly one known defect. Includes a self-lint (skill-doctor must pass its own
 checks) and adapter tests on a synthetic `~/.claude` (never reads the real one).
 
 ## Layer 2 - triggering
@@ -25,7 +25,7 @@ description optimisation). Run it with the skill-creator optimisation loop:
 ```bash
 cd <skill-creator dir>
 python -m scripts.run_loop --eval-set <this dir>/triggers.json \
-  --skill-path <skill-lint dir> --model <model id> --max-iterations 5 --verbose
+  --skill-path <skill-doctor dir> --model <model id> --max-iterations 5 --verbose
 ```
 
 Each query runs 3 times; 60/40 train/test split; the best description is picked

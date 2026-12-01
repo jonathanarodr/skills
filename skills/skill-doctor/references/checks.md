@@ -33,7 +33,7 @@ default threshold 0.35). High score is a hint, not a verdict: read both
 descriptions and decide whether a user request could plausibly pick the wrong
 one. Fix by sharpening each description's boundary ("not for X, use Y").
 
-**C9 scope.** Lines containing `skill-lint: ignore` are skipped. Only the portable core is checked: `SKILL.md`, `references/`
+**C9 scope.** Lines containing `skill-doctor: ignore` are skipped. Only the portable core is checked: `SKILL.md`, `references/`
 outside `references/adapters/`, and `scripts/` outside `scripts/adapters/`.
 
 **C10 data.** Usage numbers come only from an adapter. Report lifetime totals as

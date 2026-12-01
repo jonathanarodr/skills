@@ -11,9 +11,9 @@ execution:
   allowed_tools: [Read, Glob, Grep, Bash, Skill]
 graders:
   - type: tool_used
-    name: skill-lint fired
+    name: skill-doctor fired
     tool: Skill
-    input_match: skill-lint
+    input_match: skill-doctor
     min: 1
     arm: with-only
   - type: regex

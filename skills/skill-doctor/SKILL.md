@@ -1,5 +1,5 @@
 ---
-name: skill-lint
+name: skill-doctor
 description: Validates the structure and quality of Agent Skills (folders containing a SKILL.md). Checks frontmatter, naming, body size, broken or nested links, context cost, overlap between skills, harness-specific leftovers and, when usage data exists, skills that never get used; then proposes fixes. Use when the user asks to lint, validate, audit, review or health-check a skill or a skills directory, before publishing or sharing a skill, or when skills misfire or bloat context.
 license: MIT
 ---

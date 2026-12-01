@@ -1,4 +1,4 @@
-"""Layer 1: deterministic tests for the skill-lint scripts.
+"""Layer 1: deterministic tests for the skill-doctor scripts.
 
 Run from the skill root:  python3 -m unittest discover -s evals/unit -v
 Standard library only, no model calls; safe for CI.
@@ -105,9 +105,9 @@ class StructureFixtures(unittest.TestCase):
 
     def test_fixtures_skipped_by_default(self):
         _code, p = run_json(lint_structure, ROOT)
-        self.assertEqual(p["skills"], ["skill-lint"])
+        self.assertEqual(p["skills"], ["skill-doctor"])
 
-    def test_skill_lint_passes_its_own_lint(self):
+    def test_skill_doctor_passes_its_own_lint(self):
         code, p = run_json(lint_structure, ROOT)
         self.assertEqual(code, 0, p["findings"])
         self.assertEqual(p["counts"]["warning"], 0, p["findings"])

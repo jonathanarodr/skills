@@ -1,8 +1,10 @@
-# skill-lint
+# skill-doctor
 
 Valida skills de agente (pastas com `SKILL.md`) e propõe correções antes de publicar ou compartilhar.
 
-Ele não altera nada sem confirmação: primeiro diagnostica, depois pergunta e só então aplica. A ideia veio do `/skill-doctor` do Claude Code, mas o foco é outro. O `/skill-doctor` mostra quais skills você usa pouco e quanto espaço ocupam. O skill-lint verifica se cada skill está bem formada. A parte de uso (skills que nunca são chamadas) continua disponível, mas só com o adaptador do Claude Code.
+Ele não altera nada sem confirmação: primeiro diagnostica, depois pergunta e só então aplica.
+
+A ideia veio do `/skill-doctor` do Claude Code, mas o foco é outro. O comando original mostra quais skills você usa pouco e quanto espaço ocupam; hoje essa parte fica em `/plugin stats` e no Check 1 do `/doctor`. Esta skill verifica se cada skill está bem formada. A parte de uso (skills que nunca são chamadas) continua disponível, pelo adaptador do Claude Code.
 
 ## O que ele verifica
 
@@ -52,7 +54,7 @@ Pastas chamadas `fixtures` são ignoradas por padrão. Para linter os casos de t
 python3 -m unittest discover -s evals/unit -v
 ```
 
-São 24 testes. Eles conferem que cada fixture produz exatamente o defeito esperado, que o parser de frontmatter lida com os casos difíceis, que o adaptador junta nomes sem vazar segredos e que a própria skill-lint passa na sua validação.
+São 24 testes. Eles conferem que cada fixture produz exatamente o defeito esperado, que o parser de frontmatter lida com os casos difíceis, que o adaptador junta nomes sem vazar segredos e que a própria skill-doctor passa na sua validação.
 
 As fixtures ficam em `evals/fixtures/` e em `evals/cases/<caso>/fixtures/`. Cada uma tem um defeito conhecido.
 
@@ -75,7 +77,7 @@ Cada execução abre um Claude Code separado usando a sua credencial, então con
 ## Estrutura
 
 ```
-skill-lint/
+skill-doctor/
 ├── SKILL.md              # instruções carregadas quando a skill é acionada
 ├── references/           # regras, checks, guia de descrição, formato do relatório
 │   └── adapters/         # claude-code.md, generic.md

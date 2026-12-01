@@ -31,7 +31,7 @@ XML_RE = re.compile(r"<[A-Za-z/][^>]*>")
 MD_LINK_RE = re.compile(r"(?<!\!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 IMG_LINK_RE = re.compile(r"!\[[^\]]*\]\(([^)\s]+)\)")
 TICK_PATH_RE = re.compile(r"`((?:scripts|references|assets)/[^`\s]+)`")
-ABS_PATH_RE = re.compile(r"(?<![\w.])(/Users/[^\s`)'\"]+|/home/[^\s`)'\"]+|[A-Za-z]:\\\\Users\\\\[^\s`]+|~/[^\s`)'\"]+)")  # skill-lint: ignore
+ABS_PATH_RE = re.compile(r"(?<![\w.])(/Users/[^\s`)'\"]+|/home/[^\s`)'\"]+|[A-Za-z]:\\\\Users\\\\[^\s`]+|~/[^\s`)'\"]+)")  # skill-doctor: ignore
 HARNESS_TOOL_RE = re.compile(r"\bmcp__[A-Za-z0-9_-]+")
 
 
@@ -168,7 +168,7 @@ def lint_skill(skill_dir):
             continue
         hits = {"path": [], "tool": []}
         for i, line in enumerate(_strip_code_blocks(read_text(p)) if p.endswith(".md") else read_text(p).splitlines(), 1):
-            if "skill-lint: ignore" in line:
+            if "skill-doctor: ignore" in line:
                 continue
             m = ABS_PATH_RE.search(line)
             if m:
