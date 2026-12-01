@@ -72,6 +72,15 @@ claude plugin eval . --runs 1 --max-cost-usd 2 --no-publish --trust-plugin --all
 
 Each run starts a separate Claude Code session with your own credentials, so it consumes subscription quota (or is billed, if you use an API key).
 
+Security note: `--trust-plugin` skips the trust prompt, and `--allow-tools Bash Edit Write` lets the agent run commands and edit files as your user. Run layer 3 only on fixtures and cases in this repository, not on skills you have not reviewed.
+
+## Safety
+
+- The scripts make no network calls, run no shell commands, and never write files. They only read.
+- Symlinks that point outside a skill folder are not followed. The linter reports them instead of reading the target.
+- Terminal output escapes control characters from skill content.
+- Only two keys are read from `~/.claude.json` (`skillUsage`, `pluginUsage`); transcripts are counted, never printed.
+
 **Current status:** no valid scores yet. The first attempts failed on case-format issues (now fixed) and on the subscription weekly limit. Reports are written to `evals/results/`, which is not versioned.
 
 ## Layout

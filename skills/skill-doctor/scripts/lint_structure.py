@@ -12,7 +12,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import (  # noqa: E402
-    Finding, find_skills, parse_frontmatter, read_text, rel, emit,
+    Finding, find_skills, inside, parse_frontmatter, read_inside, rel, emit, safe,
 )
 
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
@@ -77,7 +77,11 @@ def lint_skill(skill_dir):
         add("C0", "error", "SKILL.md missing" + (" (found %s; name is case-sensitive)" % names[0] if names else ""),
             fix="rename to SKILL.md" if names else "add a SKILL.md")
         return findings
-    text = read_text(skill_md)
+    text = read_inside(skill_dir, skill_md)
+    if text is None:
+        add("C0", "error", "SKILL.md resolves outside the skill folder (symlink); not read",
+            fix="replace the symlink with a real file")
+        return findings
     fm = parse_frontmatter(text)
     if fm.error:
         add("C0", "error", "frontmatter does not parse: %s" % fm.error, line=fm.error_line,
@@ -154,7 +158,11 @@ def lint_skill(skill_dir):
             if not n.endswith(".md"):
                 continue
             p = os.path.join(root, n)
-            rtext = read_text(p)
+            rtext = read_inside(skill_dir, p)
+            if rtext is None:
+                add("C5", "warning", "reference resolves outside the skill folder (symlink); not read", path=p,
+                    fix="replace the symlink with a real file")
+                continue
             rlines = rtext.splitlines()
             if len(rlines) > TOC_THRESHOLD and not re.search(r"(?im)^#+\s*(contents|table of contents|summary|index)\b", rtext):
                 add("C4", "info", "reference has %d lines and no table of contents" % len(rlines), path=p,
@@ -163,10 +171,11 @@ def lint_skill(skill_dir):
 
     # C9 - portability of the core (one finding per file and kind)
     for p in _portable_files(skill_dir):
-        if not os.path.isfile(p):
+        content = read_inside(skill_dir, p)
+        if content is None:
             continue
         hits = {"path": [], "tool": []}
-        for i, line in enumerate(_strip_code_blocks(read_text(p)) if p.endswith(".md") else read_text(p).splitlines(), 1):
+        for i, line in enumerate(_strip_code_blocks(content) if p.endswith(".md") else content.splitlines(), 1):
             if "skill-doctor: ignore" in line:
                 continue
             m = ABS_PATH_RE.search(line)
@@ -218,6 +227,10 @@ def _check_links(skill_dir, src, lines, add, from_reference):
                 resolved = alt if os.path.exists(alt) else resolved
             if "*" in target or "<" in target or ("." not in target and "/" not in target):
                 continue  # glob or placeholder such as (URL), not a concrete path
+            if os.path.exists(resolved) and not inside(skill_dir, resolved):
+                add("C5", "error", "link %r resolves outside the skill folder (symlink)" % target, path=src, line=i,
+                    fix="point it at a file inside the skill, or copy the file in")
+                continue
             if not os.path.exists(resolved):
                 check = "C6" if target.startswith("scripts/") or "/scripts/" in target else "C5"
                 add(check, "error", "%s %r points to a missing file" % ("script" if check == "C6" else "link", target),
@@ -252,9 +265,10 @@ def main(argv=None):
             len(p["skills"]), counts["error"], counts["warning"], counts["info"]))
         for f in p["findings"]:
             loc = f["file"] + (":%d" % f["line"] if f["line"] else "")
-            print("[%s] %s %s %s - %s" % (f["severity"].upper(), f["check"], f["skill"], loc, f["message"]))
+            print("[%s] %s %s %s - %s" % (f["severity"].upper(), f["check"], safe(f["skill"]), safe(loc),
+                                          safe(f["message"])))
             if f["fix"]:
-                print("        fix: %s" % f["fix"])
+                print("        fix: %s" % safe(f["fix"]))
         if not p["skills"]:
             print("no SKILL.md found under target")
 

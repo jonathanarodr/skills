@@ -14,7 +14,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _common import find_skills, parse_frontmatter, read_text, skill_md_path, emit  # noqa: E402
+from _common import find_skills, parse_frontmatter, read_inside, skill_md_path, emit, safe  # noqa: E402
 
 STOP = set("""
 a an and are as at be by can do does for from has have how i if in into is it its
@@ -48,7 +48,10 @@ def main(argv=None):
 
     descs = {}
     for s in find_skills(args.target, args.include_fixtures):
-        fm = parse_frontmatter(read_text(skill_md_path(s)))
+        raw = read_inside(s, skill_md_path(s))
+        if raw is None:
+            continue  # SKILL.md is a symlink leaving the folder: not read
+        fm = parse_frontmatter(raw)
         d = fm.fields.get("description")
         if isinstance(d, str) and d:
             descs[os.path.basename(s)] = words(d)
@@ -68,7 +71,8 @@ def main(argv=None):
         if not p["pairs"]:
             print("no overlapping pairs at threshold %.2f (%d skills)" % (p["threshold"], p["skills_compared"]))
         for pr in p["pairs"]:
-            print("%.2f  %s <-> %s  shared: %s" % (pr["score"], pr["a"], pr["b"], ", ".join(pr["shared"])))
+            print("%.2f  %s <-> %s  shared: %s" % (pr["score"], safe(pr["a"]), safe(pr["b"]),
+                                                  safe(", ".join(pr["shared"]))))
 
     emit(payload, args.json, text)
     return 0

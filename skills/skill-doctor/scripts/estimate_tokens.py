@@ -13,11 +13,11 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _common import find_skills, parse_frontmatter, read_text, skill_md_path, estimate_tokens, emit  # noqa: E402
+from _common import find_skills, inside, parse_frontmatter, read_inside, skill_md_path, estimate_tokens, emit, safe  # noqa: E402
 
 
 def cost(skill_dir):
-    text = read_text(skill_md_path(skill_dir))
+    text = read_inside(skill_dir, skill_md_path(skill_dir)) or ""
     fm = parse_frontmatter(text)
     name = str(fm.fields.get("name") or os.path.basename(skill_dir))
     desc = fm.fields.get("description")
@@ -26,7 +26,9 @@ def cost(skill_dir):
     refs = 0
     for root, _d, names in os.walk(os.path.join(skill_dir, "references")):
         for n in names:
-            refs += estimate_tokens(read_text(os.path.join(root, n)))
+            content = read_inside(skill_dir, os.path.join(root, n))
+            if content is not None:  # symlinks leaving the skill are not read
+                refs += estimate_tokens(content)
     return {
         "skill": os.path.basename(skill_dir),
         "always_loaded": estimate_tokens(name + ": " + desc),
@@ -50,7 +52,7 @@ def main(argv=None):
     def text(p):
         print("%-40s %10s %8s %11s" % ("skill", "always", "body", "references"))
         for r in p["skills"]:
-            print("%-40s %10d %8d %11d" % (r["skill"][:40], r["always_loaded"], r["body"], r["references"]))
+            print("%-40s %10d %8d %11d" % (safe(r["skill"])[:40], r["always_loaded"], r["body"], r["references"]))
         t = p["total"]
         print("%-40s %10d %8d %11d   (est. tokens)" % ("TOTAL", t["always_loaded"], t["body"], t["references"]))
 

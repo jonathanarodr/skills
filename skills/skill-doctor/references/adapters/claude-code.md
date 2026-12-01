@@ -53,3 +53,13 @@ them for a skill that only targets Claude Code.
 
 Prefer reversible moves: for a personal skill, move the folder out of
 `~/.claude/skills/`; for a plugin, disable the plugin. Ask before either.
+
+Quote every path and end options with `--`, so a folder name cannot inject
+commands or flags:
+
+```bash
+mv -- "$HOME/.claude/skills/<name>" "$HOME/.claude/skills-disabled/<name>"
+```
+
+`<name>` must be the exact folder name the user confirmed. If it contains
+quotes, `$`, backticks, `;` or control characters, refuse and report it.

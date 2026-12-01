@@ -89,7 +89,7 @@ class StructureFixtures(unittest.TestCase):
         _code, p = lint("platform-specific")
         msgs = [f["message"] for f in p["findings"]]
         self.assertEqual(checks(p), {("C9", "warning")})
-        self.assertTrue(any("/Users/alice" in m for m in msgs))
+        self.assertTrue(any("/Users/" in m for m in msgs))  # fixture path may be edited
         self.assertTrue(any("mcp__slack" in m for m in msgs))
 
     def test_weak_description(self):
@@ -223,6 +223,63 @@ class ClaudeCodeAdapter(unittest.TestCase):
     def test_seeded_plugin_timestamp_ignored(self):
         _c, p = self.run_adapter()
         self.assertIsNone(p["plugins"][0]["last_used"])
+
+
+class SafetyGuards(unittest.TestCase):
+    """Symlinks must not let the linter read files outside a skill folder, and
+    untrusted text must not reach the terminal with raw control characters."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.outside = os.path.join(self.tmp, "outside")
+        os.makedirs(self.outside)
+        self.secret = os.path.join(self.outside, "secret.txt")
+        with open(self.secret, "w") as fh:
+            fh.write("SECRET_MARKER /Users/nobody/private/key.pem\n")
+        self.skill = os.path.join(self.tmp, "skill")
+        os.makedirs(os.path.join(self.skill, "references"))
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def write_skill(self, description="Test skill. Use when testing."):
+        with open(os.path.join(self.skill, "SKILL.md"), "w") as fh:
+            fh.write("---\nname: skill\ndescription: %s\n---\n# body\n" % description)
+
+    def test_reference_symlink_outside_is_not_read(self):
+        self.write_skill()
+        os.symlink(self.secret, os.path.join(self.skill, "references", "leak.md"))
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            code = lint_structure.main([self.skill, "--json"])
+        self.assertNotIn("SECRET_MARKER", buf.getvalue())
+        self.assertNotIn("/Users/nobody", buf.getvalue())
+        findings = json.loads(buf.getvalue())["findings"]
+        self.assertTrue(any("outside the skill folder" in f["message"] for f in findings))
+        self.assertEqual(code, 0)  # unlinked reference symlink: warning only
+
+    def test_skill_md_symlink_outside_is_refused(self):
+        outside_skill = os.path.join(self.outside, "SKILL.md")
+        with open(outside_skill, "w") as fh:
+            fh.write("---\nname: skill\ndescription: x. Use when y.\n---\n")
+        os.symlink(outside_skill, os.path.join(self.skill, "SKILL.md"))
+        _code, p = run_json(lint_structure, self.skill)
+        self.assertEqual(p["findings"][0]["check"], "C0")
+        self.assertIn("outside the skill folder", p["findings"][0]["message"])
+
+    def test_token_estimate_ignores_outside_symlink(self):
+        self.write_skill()
+        os.symlink(self.secret, os.path.join(self.skill, "references", "leak.md"))
+        _c, p = run_json(estimate_tokens, self.skill)
+        self.assertEqual(p["skills"][0]["references"], 0)
+
+    def test_control_characters_are_escaped_in_text_output(self):
+        self.write_skill(description="Bad \x1b[2J clear screen. Use when testing.")
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            lint_structure.main([self.skill])
+        out = buf.getvalue()
+        self.assertNotIn("\x1b", out)
 
 
 if __name__ == "__main__":

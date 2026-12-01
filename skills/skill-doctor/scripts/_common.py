@@ -82,6 +82,32 @@ def read_text(path: str) -> str:
         return fh.read()
 
 
+def inside(root: str, path: str) -> bool:
+    """True if path (after resolving symlinks) is root or lies under it."""
+    real_root = os.path.realpath(root)
+    real = os.path.realpath(path)
+    return real == real_root or real.startswith(real_root + os.sep)
+
+
+def read_inside(root: str, path: str) -> Optional[str]:
+    """Read a skill file only if it resolves inside the skill folder.
+
+    Symlinks pointing elsewhere are never followed, so a skill cannot make the
+    linter read (and echo) files outside its own folder.
+    """
+    if not os.path.isfile(path) or not inside(root, path):
+        return None
+    return read_text(path)
+
+
+_CONTROL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+
+
+def safe(value) -> str:
+    """Make untrusted text printable: control characters become \\xNN escapes."""
+    return _CONTROL_RE.sub(lambda m: "\\x%02x" % ord(m.group(0)), str(value))
+
+
 def _unquote(value: str, lineno: int) -> Tuple[object, Optional[str]]:
     v = value.strip()
     if not v:

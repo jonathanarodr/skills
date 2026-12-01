@@ -43,6 +43,9 @@ directory as the base path.
 7. **Confirm** - one question: "Fix everything (recommended)", "Let me pick",
    "Keep as is". On "Let me pick", one follow-up listing fix groups.
 8. **Apply** only the confirmed groups, then re-run step 1 to show the result.
+   Moving or deleting a skill folder: build the command from the confirmed
+   path only, quoted and after `--`, e.g. `mv -- "$SRC" "$DST"`. Never splice
+   names read from a skill into the command text.
 
 What each check means and how severe it is: `references/checks.md`.
 The rules the structural checks enforce, with sources: `references/spec.md`.
