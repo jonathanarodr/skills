@@ -1,96 +1,96 @@
 # skill-doctor
 
-Valida skills de agente (pastas com `SKILL.md`) e propõe correções antes de publicar ou compartilhar.
+Validates agent skills (folders containing a `SKILL.md`) and proposes fixes before you publish or share them.
 
-Ele não altera nada sem confirmação: primeiro diagnostica, depois pergunta e só então aplica.
+It never changes anything without confirmation: it diagnoses first, asks, and only then applies the fixes you approve.
 
-A ideia veio do `/skill-doctor` do Claude Code, mas o foco é outro. O comando original mostra quais skills você usa pouco e quanto espaço ocupam; hoje essa parte fica em `/plugin stats` e no Check 1 do `/doctor`. Esta skill verifica se cada skill está bem formada. A parte de uso (skills que nunca são chamadas) continua disponível, pelo adaptador do Claude Code.
+It is inspired by the `/skill-doctor` command in Claude Code. That command reports which skills you rarely use and how much context they cost; today that view lives in `/plugin stats` and in Check 1 of `/doctor`. This skill focuses on whether each skill is well formed. Usage analysis (skills that are never invoked) is still available through the Claude Code adapter.
 
-## O que ele verifica
+## What it checks
 
-| Check | O que é | Gravidade |
+| Check | What it verifies | Severity |
 |---|---|---|
-| C0 | `SKILL.md` existe e o frontmatter YAML é válido | erro |
-| C1 | `name` com formato válido, igual ao nome da pasta | erro |
-| C2 | `description` presente, com até 1024 caracteres, em terceira pessoa e com "quando usar" | erro / aviso |
-| C3 | Qualidade da descrição (julgamento, guiado por `references/description-guide.md`) | aviso |
-| C4 | Corpo com menos de 500 linhas | aviso |
-| C5 | Links relativos existem e não estão aninhados mais de um nível | erro / aviso |
-| C6 | Scripts citados existem | erro |
-| C7 | Chaves de frontmatter não padronizadas | info |
-| C8 | Duas skills com descrições tão parecidas que podem disparar uma no lugar da outra | aviso |
-| C9 | Caminhos absolutos ou nomes de ferramentas específicos de um harness dentro do núcleo portável | aviso |
-| C10 | Skills que nunca são usadas (só com adaptador) | info |
+| C0 | `SKILL.md` exists and its YAML frontmatter parses | error |
+| C1 | `name` is valid and matches the folder name | error |
+| C2 | `description` is present, at most 1024 characters, in the third person, and says when to use the skill | error / warning |
+| C3 | Description quality (judgment, guided by `references/description-guide.md`) | warning |
+| C4 | Body is under 500 lines | warning |
+| C5 | Relative links resolve and references are not nested more than one level | error / warning |
+| C6 | Scripts mentioned in the skill exist | error |
+| C7 | Non-standard frontmatter keys | info |
+| C8 | Two skills have descriptions similar enough to trigger on the same request | warning |
+| C9 | Absolute paths or harness-specific tool names in the portable core | warning |
+| C10 | Skills that are never used (adapter required) | info |
 
-As regras completas e a origem de cada uma estão em `references/spec.md` e `references/checks.md`.
+The full rules and their sources are in `references/spec.md` and `references/checks.md`.
 
-## Como usar
+## Usage
 
-Rode a partir desta pasta. Todos os scripts usam só a biblioteca padrão do Python 3.9+.
+Run these commands from this folder. All scripts use only the Python 3.9+ standard library.
 
 ```bash
-# estrutura de uma skill ou de um diretório de skills
+# structure of one skill or a directory of skills
 python3 scripts/lint_structure.py ~/.claude/skills
 
-# custo de contexto (tokens estimados = caracteres / 4)
+# context cost (estimated tokens = characters / 4)
 python3 scripts/estimate_tokens.py ~/.claude/skills
 
-# descrições que se sobrepõem
+# descriptions that overlap
 python3 scripts/find_overlap.py ~/.claude/skills --threshold 0.35
 
-# uso real no Claude Code (lê apenas contadores e contagens de sessões)
+# real usage in Claude Code (reads only counters and session counts)
 python3 scripts/adapters/claude_code_usage.py --sessions 50
 ```
 
-Use `--json` em qualquer um para saída estruturada. `lint_structure.py` sai com código 1 quando há erro, o que permite usar em CI.
+Add `--json` to any of them for structured output. `lint_structure.py` exits with code 1 when it finds an error, so it can run in CI.
 
-Pastas chamadas `fixtures` são ignoradas por padrão. Para linter os casos de teste, passe `--include-fixtures`.
+Folders named `fixtures` are skipped by default. Pass `--include-fixtures` to lint the test cases themselves.
 
-## Testes
+## Tests
 
-### Camada 1: unitários (sem custo, seguros para CI)
+### Layer 1: unit tests (free, CI-safe)
 
 ```bash
 python3 -m unittest discover -s evals/unit -v
 ```
 
-São 24 testes. Eles conferem que cada fixture produz exatamente o defeito esperado, que o parser de frontmatter lida com os casos difíceis, que o adaptador junta nomes sem vazar segredos e que a própria skill-doctor passa na sua validação.
+There are 24 tests. They check that each fixture produces exactly its known defect, that the frontmatter parser handles edge cases, that the adapter merges names without leaking secrets, and that skill-doctor passes its own validation.
 
-As fixtures ficam em `evals/fixtures/` e em `evals/cases/<caso>/fixtures/`. Cada uma tem um defeito conhecido.
+Fixtures live in `evals/fixtures/` and in `evals/cases/<case>/fixtures/`. Each one has a single known defect.
 
-### Camada 2: acionamento (manual, barato)
+### Layer 2: triggering (manual, cheap)
 
-`evals/triggers.json` tem 10 pedidos que devem acionar a skill e 10 quase acertos que não devem. Use com o `run_loop` do `skill-creator` para medir e ajustar a descrição. O procedimento está em `evals/README.md`.
+`evals/triggers.json` contains 10 requests that should trigger the skill and 10 near-misses that should not. Use it with the `run_loop` script from `skill-creator` to measure and tune the description. See `evals/README.md`.
 
-### Camada 3: comportamento (gasta cota)
+### Layer 3: behaviour (uses quota)
 
-Cinco casos em `evals/cases/` rodam o agente de verdade, com e sem a skill, e comparam as respostas.
+Five cases in `evals/cases/` run the agent for real, with and without the skill, and compare the answers.
 
 ```bash
 claude plugin eval . --runs 1 --max-cost-usd 2 --no-publish --trust-plugin --allow-tools Bash Edit Write
 ```
 
-Cada execução abre um Claude Code separado usando a sua credencial, então consome a cota da assinatura (ou cobra, se usar chave de API).
+Each run starts a separate Claude Code session with your own credentials, so it consumes subscription quota (or is billed, if you use an API key).
 
-**Estado atual:** ainda não há nota válida. As três primeiras tentativas esbarraram em duas coisas: ajustes de formato nos casos (já corrigidos) e o limite semanal da assinatura, que renova em 2 de dezembro. Os relatórios ficam em `evals/results/`, que não é versionado.
+**Current status:** no valid scores yet. The first attempts failed on case-format issues (now fixed) and on the subscription weekly limit. Reports are written to `evals/results/`, which is not versioned.
 
-## Estrutura
+## Layout
 
 ```
 skill-doctor/
-├── SKILL.md              # instruções carregadas quando a skill é acionada
-├── references/           # regras, checks, guia de descrição, formato do relatório
+├── SKILL.md              # instructions loaded when the skill triggers
+├── references/           # rules, checks, description guide, report format
 │   └── adapters/         # claude-code.md, generic.md
 ├── scripts/              # lint_structure, estimate_tokens, find_overlap
-│   ├── _common.py        # parser de frontmatter e descoberta de skills
+│   ├── _common.py        # frontmatter parser and skill discovery
 │   └── adapters/         # claude_code_usage.py
 └── evals/
-    ├── unit/             # camada 1
-    ├── fixtures/         # skills com defeitos conhecidos
-    ├── triggers.json     # camada 2
-    └── cases/            # camada 3, cada caso com a sua fixture
+    ├── unit/             # layer 1
+    ├── fixtures/         # skills with known defects
+    ├── triggers.json     # layer 2
+    └── cases/            # layer 3, each case with its own fixture
 ```
 
-## Adicionar outro harness
+## Adding another harness
 
-Crie `references/adapters/<harness>.md` e `scripts/adapters/<harness>_usage.py`. O segundo deve imprimir o mesmo JSON que `claude_code_usage.py`. O núcleo não muda.
+Create `references/adapters/<harness>.md` and `scripts/adapters/<harness>_usage.py`. The script must print the same JSON shape as `claude_code_usage.py`. The core checks do not change.

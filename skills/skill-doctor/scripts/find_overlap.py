@@ -22,14 +22,12 @@ of on or our so than that the their them then there these this those to use used
 uses using via was we when whenever where which while who will with without you
 your user users skill skills asks ask asked such like also any all each more most
 not other should would could e g eg ie etc one two
-o a os as um uma de do da dos das e em no na nos nas para por com que quando se
-seu sua ao à usar use
 """.split())
 
 
 def words(text):
     out = set()
-    for w in re.findall(r"[a-zà-ú0-9]+", text.lower()):
+    for w in re.findall(r"[a-z0-9]+", text.lower()):
         if len(w) < 3 or w in STOP:
             continue
         for suf in ("ing", "ions", "ion", "es", "s", "ed"):

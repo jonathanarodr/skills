@@ -1,41 +1,37 @@
 # skills
 
-Coleção de skills de agente para engenharia do dia a dia: as que eu escrevo e as de terceiros que uso na minha pipeline. A ideia é que outras pessoas também possam usar, adaptar e contribuir a partir daqui.
-
-Inspirado no formato de [mattpocock/skills](https://github.com/mattpocock/skills): skills pequenas, fáceis de adaptar e independentes entre si.
+A collection of agent skills for everyday engineering work. Each skill is a self-contained folder that can be copied into an agent's skills directory and used as-is or adapted.
 
 ## Skills
 
-| Skill | Origem | Descrição |
-|---|---|---|
-| [skill-doctor](skills/skill-doctor/README.md) | própria | Valida a estrutura e a qualidade de outras skills: frontmatter, nomes, tamanho, links, custo de contexto e sobreposição entre skills. |
+| Skill | Description |
+|---|---|
+| [skill-doctor](skills/skill-doctor/README.md) | Checks whether an agent skill is well formed before you publish or share it: frontmatter, naming, size, links, context cost and overlap with other skills. |
 
-Skills de terceiros ainda não foram adicionadas. Cada uma deve ficar em sua própria pasta em `skills/`, com a origem e a licença indicadas no README dela.
+## Installation
 
-## Instalação
-
-Copie a pasta da skill para o diretório de skills do seu agente. Para o Claude Code:
+Copy the skill folder into your agent's skills directory. For Claude Code:
 
 ```bash
-# pessoal, disponível em todos os projetos
+# personal, available in every project
 cp -R skills/skill-doctor ~/.claude/skills/
 
-# ou só para um projeto
+# or for a single project
 cp -R skills/skill-doctor .claude/skills/
 ```
 
-Depois de copiar, a skill aparece na próxima sessão.
+The skill is picked up in the next session.
 
-## Convenções
+## Conventions
 
-- Cada skill é uma pasta em `skills/` com um `SKILL.md` na raiz. O nome da pasta é igual ao campo `name`.
-- Testes ficam em `evals/`. Os unitários rodam sem custo; os que executam o agente gastam cota da assinatura ou da API.
-- Relatórios gerados (`evals/results/`) não são versionados.
+- Each skill is a folder under `skills/` containing a `SKILL.md` at its root. The folder name must equal the `name` field.
+- Tests live in each skill's `evals/` folder. Unit tests run locally at no cost. Tests that run the agent consume subscription quota or API credits.
+- Generated reports (`evals/results/`) are not versioned.
 
-## Contribuir
+## Contributing
 
-Abra uma issue ou um pull request. Para uma skill nova, siga a estrutura de `skills/skill-doctor` e rode o `skill-doctor` nela antes de enviar.
+Open an issue or a pull request. For a new skill, follow the layout of `skills/skill-doctor` and run `skill-doctor` against it before submitting.
 
-## Licença
+## License
 
-Este repositório é distribuído sob a [licença MIT](LICENSE). Você pode usar, copiar, modificar e redistribuir as skills, inclusive em projetos comerciais, desde que mantenha o aviso de copyright.
+Released under the [MIT License](LICENSE).

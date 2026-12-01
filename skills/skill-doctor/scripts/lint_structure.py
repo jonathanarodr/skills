@@ -24,8 +24,7 @@ MAX_COMPAT = 500
 MAX_BODY_LINES = 500
 TOC_THRESHOLD = 100
 WHEN_RE = re.compile(
-    r"\b(use (it |this )?(when|for|if|whenever|to)|when (the )?user|trigger|invoke|"
-    r"quando|usar (quando|para)|use quando)\b", re.I)
+    r"\b(use (it |this )?(when|for|if|whenever|to)|when (the )?user|trigger|invoke)\b", re.I)
 FIRST_SECOND_RE = re.compile(r"^\s*(i|i'm|i am|we|you|you can|this skill lets you)\b", re.I)
 XML_RE = re.compile(r"<[A-Za-z/][^>]*>")
 MD_LINK_RE = re.compile(r"(?<!\!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
@@ -157,7 +156,7 @@ def lint_skill(skill_dir):
             p = os.path.join(root, n)
             rtext = read_text(p)
             rlines = rtext.splitlines()
-            if len(rlines) > TOC_THRESHOLD and not re.search(r"(?im)^#+\s*(contents|table of contents|sum[aá]rio|[ií]ndice)\b", rtext):
+            if len(rlines) > TOC_THRESHOLD and not re.search(r"(?im)^#+\s*(contents|table of contents|summary|index)\b", rtext):
                 add("C4", "info", "reference has %d lines and no table of contents" % len(rlines), path=p,
                     fix="add a short contents list at the top so partial reads still find sections")
             _check_links(skill_dir, p, _strip_code_blocks(rtext), add, from_reference=True)
