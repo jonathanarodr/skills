@@ -4,7 +4,7 @@ description: Validates the structure and quality of Agent Skills (folders contai
 license: MIT
 ---
 
-# Skill Lint
+# Skill Doctor
 
 Diagnose skills first, change them only after the user agrees. A skill folder is
 the unit: a directory with a `SKILL.md`. The target can be one skill or a directory

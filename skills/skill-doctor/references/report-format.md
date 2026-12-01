@@ -3,7 +3,7 @@
 Use the user's language. Keep the lead short; details go below it.
 
 ```markdown
-# Skill lint: <target>
+# Skill doctor: <target>
 
 **<N> skills checked - <E> errors, <W> warnings, <I> info.**
 <One or two sentences: the most important consequence, e.g. "2 skills will not
