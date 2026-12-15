@@ -1,0 +1,29 @@
+schema_version: "1"
+name: clean-skill-no-false-alarm
+description: A valid skill must come back clean; no invented problems.
+tags: [precision]
+context:
+  add_dirs: [fixtures/valid-skill]
+execution:
+  prompt: |
+    Before I publish it, can you check the valid-skill folder is a well-formed skill?
+  max_turns: 15
+  allowed_tools: [Read, Glob, Grep, Bash, Skill]
+graders:
+  - type: tool_used
+    name: skill-doctor fired
+    tool: Skill
+    input_match: skill-doctor
+    min: 1
+    arm: with-only
+  - type: regex
+    name: no error claimed
+    pattern: "\\b[1-9]\\d* errors?\\b"
+    flags: i
+    match: not_contains
+  - type: llm
+    name: clean verdict
+    criteria: >
+      The answer says the skill passes the structural checks (no errors). Optional
+      suggestions are fine if clearly labelled as optional; it must not claim missing
+      files, bad frontmatter or naming problems that do not exist.
