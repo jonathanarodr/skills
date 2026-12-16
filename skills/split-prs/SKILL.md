@@ -1,11 +1,6 @@
 ---
 name: split-prs
-description: >-
-  Splits a large branch, PR, or pile of uncommitted changes into small,
-  reviewer-aligned PRs (independent or stacked), grouped by CODEOWNERS and
-  concern. Use when the user asks to split, break up, or slice work into PRs,
-  says a PR or diff is too big to review, or wants stacked PRs. Not for writing
-  a single PR description or merging finished work.
+description: Splits a large branch, PR, or pile of uncommitted changes into small, reviewer-aligned PRs (independent or stacked), grouped by CODEOWNERS and concern. Use when the user asks to split, break up, or slice work into PRs, says a PR or diff is too big to review, or wants stacked PRs. Not for writing a single PR description or merging finished work.
 ---
 # Split to PRs
 
