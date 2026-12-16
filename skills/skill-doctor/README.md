@@ -21,6 +21,7 @@ It is inspired by the `/skill-doctor` command in Claude Code. That command repor
 | C8 | Two skills have descriptions similar enough to trigger on the same request | warning |
 | C9 | Absolute paths or harness-specific tool names in the portable core | warning |
 | C10 | Skills that are never used (adapter required) | info |
+| C11 | `name` or `description` spans several lines (`>-`, `|` or wrapped), which simple parsers misread | warning |
 
 The full rules and their sources are in `references/spec.md` and `references/checks.md`.
 

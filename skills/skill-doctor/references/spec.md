@@ -23,6 +23,9 @@ YAML between two `---` lines at the very top of `SKILL.md`.
 | `metadata` | no | string key/value map |
 | `allowed-tools` | no | tools pre-approved for the skill (experimental, support varies) |
 
+`name` and `description` stay on one line: block scalars (`>-`, `|`) and wrapped values are valid
+YAML but not read by every parser (warning).
+
 Any other key is reported as info: it may be meaningful to one harness and
 ignored by the rest. A frontmatter block that fails to parse is an error: many
 harnesses then drop every field and fall back to the folder name.

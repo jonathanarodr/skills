@@ -13,6 +13,7 @@
 | C8 | two skills whose descriptions overlap enough to misfire | `find_overlap.py` + you | warning |
 | C9 | absolute paths, home paths, harness tool names in the core | `lint_structure.py` | warning |
 | C10 | skill never or rarely used | adapter | info |
+| C11 | `name` or `description` written over several lines (`>-`, `|`, wrapped) | `lint_structure.py` | warning |
 
 ## Severity
 
@@ -38,3 +39,10 @@ outside `references/adapters/`, and `scripts/` outside `scripts/adapters/`.
 
 **C10 data.** Usage numbers come only from an adapter. Report lifetime totals as
 "since install" and window activity separately; never mix them.
+
+**C11 single-line frontmatter.** A block scalar (`description: >-`) or a plain value wrapped over
+indented lines is valid YAML, but simple parsers (listing scripts, validators, some harnesses)
+read only `key: value` on one line. They see `>-` or the first line, and the skill never matches.
+Most published skills keep `name` and `description` on one line. Fix: join the lines; quote the
+whole value only if it contains `: ` or ` #`. Only `name` and `description` are checked: they
+are the fields every harness reads.
