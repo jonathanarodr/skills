@@ -80,6 +80,18 @@ class StructureFixtures(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(checks(p), {("C4", "warning")})
 
+    def test_block_scalar_description_warns(self):
+        code, p = lint("block-description")
+        self.assertEqual(code, 0)
+        self.assertEqual(checks(p), {("C11", "warning")})
+        self.assertIn("description", p["findings"][0]["message"])
+        self.assertEqual(p["findings"][0]["line"], 3)
+
+    def test_wrapped_description_warns(self):
+        code, p = lint("wrapped-description")
+        self.assertEqual(code, 0)
+        self.assertEqual(checks(p), {("C11", "warning")})
+
     def test_nested_reference_warns(self):
         _code, p = lint("nested-reference")
         self.assertEqual(checks(p), {("C5", "warning")})
@@ -146,6 +158,14 @@ class Frontmatter(unittest.TestCase):
     def test_multiline_plain(self):
         fm = self.parse("name: a\ndescription: first part\n  second part")
         self.assertEqual(fm.fields["description"], "first part second part")
+
+    def test_style_is_recorded_only_for_multiline_values(self):
+        fm = self.parse("name: a\ndescription: >-\n  x\n  y\nlicense: |\n  MIT")
+        self.assertEqual(fm.styles, {"description": "block-folded", "license": "block-literal"})
+        fm = self.parse("name: a\ndescription: first\n  second")
+        self.assertEqual(fm.styles, {"description": "wrapped"})
+        fm = self.parse('name: a\ndescription: "one line. Use when x."')
+        self.assertEqual(fm.styles, {})
 
     def test_metadata_map(self):
         fm = self.parse("name: a\nmetadata:\n  author: me\n  version: \"1.0\"")

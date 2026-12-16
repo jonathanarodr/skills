@@ -30,7 +30,7 @@ directory as the base path.
 ## Workflow
 
 1. **Structure** - `python3 scripts/lint_structure.py <target> --json`.
-   Covers checks 0-2 and 4-7 and 9 in `references/checks.md`.
+   Covers checks 0-2, 4-7, 9 and 11 in `references/checks.md`.
 2. **Context cost** - `python3 scripts/estimate_tokens.py <target> --json`.
 3. **Overlap** - if the target holds 2+ skills,
    `python3 scripts/find_overlap.py <target> --json`.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Structural lint for Agent Skills (checks C0-C2, C4-C7, C9).
+"""Structural lint for Agent Skills (checks C0-C2, C4-C7, C9, C11).
 
 Usage: lint_structure.py <skill-or-dir> [--json] [--include-fixtures]
 Exit code: 1 if any error was found, else 0.
@@ -134,6 +134,20 @@ def lint_skill(skill_dir):
     if isinstance(compat, str) and len(compat) > MAX_COMPAT:
         add("C2", "warning", "'compatibility' has %d chars (max %d)" % (len(compat), MAX_COMPAT),
             line=fm.lines.get("compatibility", 0))
+
+    # C11 - name/description written over several lines
+    for key in ("name", "description"):
+        style = fm.styles.get(key)
+        if not style:
+            continue
+        how = {"block-folded": "a YAML block scalar (>- or >)",
+               "block-literal": "a YAML block scalar (| or |-)",
+               "wrapped": "a plain value wrapped over several lines"}[style]
+        add("C11", "warning",
+            "'%s' is written as %s; simple frontmatter parsers read it as a literal %r or only its first line, "
+            "so the skill may never trigger" % (key, how, ">-" if style == "block-folded" else "|" if style == "block-literal" else "first line"),
+            line=fm.lines.get(key, 0),
+            fix="write '%s' on one line (quote the whole value if it contains ': ')" % key)
 
     # C7 - non-standard keys
     extra = sorted(k for k in fm.fields if k not in STANDARD_KEYS)

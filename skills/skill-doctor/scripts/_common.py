@@ -35,6 +35,9 @@ class Finding:
 class Frontmatter:
     fields: Dict[str, object] = field(default_factory=dict)
     lines: Dict[str, int] = field(default_factory=dict)  # key -> 1-based line
+    # key -> how the value spans lines: "block-folded" (>, >-), "block-literal" (|, |-)
+    # or "wrapped" (plain scalar continued on indented lines). Single-line values are absent.
+    styles: Dict[str, str] = field(default_factory=dict)
     body_start: int = 1  # 1-based line where the body starts
     error: Optional[str] = None
     error_line: int = 0
@@ -200,6 +203,7 @@ def parse_frontmatter(text: str) -> Frontmatter:
             else:
                 value = " ".join(t for t in texts if t)
             fm.fields[key] = value
+            fm.styles[key] = "block-literal" if rest_s.startswith("|") else "block-folded"
         elif rest_s == "" and cont:
             stripped = [c.strip() for c in cont if c.strip()]
             if all(s.startswith("- ") or s == "-" for s in stripped):
@@ -225,6 +229,7 @@ def parse_frontmatter(text: str) -> Frontmatter:
             if cont and rest_s and rest_s[0] not in "\"'[{":
                 # multi-line plain scalar: folded into one line
                 rest_s = " ".join([rest_s] + [c.strip() for c in cont if c.strip()])
+                fm.styles[key] = "wrapped"
             value, err = _unquote(rest_s, lineno)
             if err:
                 fm.error, fm.error_line = err, lineno
