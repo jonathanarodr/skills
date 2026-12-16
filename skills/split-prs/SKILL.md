@@ -30,6 +30,13 @@ Use judgment on detail. Usually PR titles are enough. Add a one-line scope note 
 
 Optimize for reviewer-aligned PRs with minimal unrelated diff: split independent owners or concerns, keep tightly coupled changes together, and when stacking is necessary, order foundations before consumers.
 
+Split on two axes, owner group and concern. Size alone never decides:
+
+- Different owner groups get separate PRs, even for trivial or mechanical changes. A rename touching three owner groups becomes three PRs, so each team reviews and ships on its own pace.
+- One owner group with several concerns (e.g. a refactor plus a new feature) gets one PR per concern.
+- One owner group with a single concern stays one PR, however large. Say so and explain why instead of forcing a split.
+- A `CODEOWNERS` line listing several owners is one owner group; do not split it per person.
+
 Default to independent PRs off the default branch. Stack PRs only when the dependency is real.
 
 Ask for approval before starting.
