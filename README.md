@@ -25,11 +25,18 @@ On Claude Code 2.1.275 or later, one step does both: `/plugin install jonathanar
 ```bash
 git clone https://github.com/jonathanarodr/skills.git
 cd skills
-scripts/symlink.sh              # every skill
-scripts/symlink.sh split-prs    # or only the ones you name
+scripts/symlink.sh                       # every skill, for Claude Code
+scripts/symlink.sh split-prs             # only the skills you name
+scripts/symlink.sh -a codex              # another agent
+scripts/symlink.sh -a claude-code,codex  # several, or -a all
 ```
 
-The script links each skill into `~/.claude/skills` (Claude Code) and `~/.agents/skills` (Codex and other harnesses that read Agent Skills), so a `git pull` or a local edit shows up in the next session. It never removes a real folder that is already there: it warns and skips it. `scripts/symlink.sh --remove` takes the links away again. Use either the plugin or the symlinks, not both, or each skill is listed twice.
+| Agent (`-a`) | Directory |
+|---|---|
+| `claude-code` (default) | `~/.claude/skills` |
+| `codex` | `~/.agents/skills` (also read by other harnesses that follow Agent Skills) |
+
+Each skill is linked, not copied, so a `git pull` or a local edit shows up in the next session. The script never removes a real folder that is already there: it warns and skips it. `scripts/symlink.sh --remove` (with the same `-a`) takes the links away again; `--list` shows the agents and `--help` the options. Use either the plugin or the symlinks for Claude Code, not both, or each skill is listed twice.
 
 ### Other harnesses: copy
 
