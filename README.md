@@ -44,7 +44,34 @@ scripts/symlink.sh uninstall -a all -y           # remove everywhere
 | `codex`, `cursor`, `gemini-cli`, `github-copilot` | `~/.agents/skills` (shared) | `.agents/skills` |
 | `antigravity` | `~/.gemini/config/skills` | `.agents/skills` |
 
-Directories follow the [`skills` CLI](https://github.com/vercel-labs/skills). Each skill is linked, not copied, so a `git pull` or a local edit shows up in the next session. Install never replaces a real folder that is already there: it warns and skips it. Uninstall removes the links, and a copied skill only when it is identical to this repo's version; skills directories left empty are removed too. `--list` shows the agents found on this machine, `--help` every option. Use either the plugin or the symlinks for Claude Code, not both, or each skill is listed twice.
+Directories follow the [`skills` CLI](https://github.com/vercel-labs/skills). Each skill is linked, not copied, so a `git pull` or a local edit shows up in the next session. Install never replaces a real folder that is already there: it warns and skips it. `--list` shows the agents found on this machine, `--help` every option. Use either the plugin or the symlinks for Claude Code, not both, or each skill is listed twice.
+
+### Uninstall
+
+Plugin:
+
+```bash
+claude plugin uninstall jonathanarodr-skills
+claude plugin marketplace remove jonathanarodr   # optional: forget the marketplace too
+```
+
+Symlinks, with the same script:
+
+```bash
+scripts/symlink.sh uninstall                          # interactive; every agent comes selected
+scripts/symlink.sh uninstall -a all -y                # every skill, every agent, global
+scripts/symlink.sh uninstall split-prs -a codex -y    # one skill, one agent
+scripts/symlink.sh uninstall -p -a claude-code -y     # this project only
+```
+
+`--remove` is accepted as a synonym. For each skill, uninstall:
+
+- removes a symlink that points into this repo;
+- removes a copied skill folder only when it is identical to this repo's version;
+- leaves anything else alone (an edited copy, a symlink to somewhere else) and flags it with ▲;
+- then removes the skills directory if it is left empty, and its parents while they are empty (for example `~/.agents/skills`, then `~/.agents`), never going above your home directory, or the project directory with `-p`.
+
+Start a new agent session afterwards so the removed skills drop out of its list.
 
 ### Other harnesses: copy
 
