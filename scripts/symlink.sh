@@ -97,36 +97,55 @@ normalize_agent() {
 }
 
 # --- Interactive menus --------------------------------------------------------
+# Colors and symbols, in the style of the `skills` CLI. Colors only on a terminal.
+if [ -t 1 ]; then
+  R=$'\033[0m'; B=$'\033[1m'; DIM=$'\033[2m'; INV=$'\033[7m'
+  GREEN=$'\033[32m'; CYAN=$'\033[36m'; YELLOW=$'\033[33m'; GRAY=$'\033[90m'
+else
+  R=""; B=""; DIM=""; INV=""; GREEN=""; CYAN=""; YELLOW=""; GRAY=""
+fi
+BAR="${GRAY}│${R}"
+
 # menu <multi|single> <title>: uses MENU_ITEMS, MENU_HINTS and MENU_ON (0/1 per
-# item) and leaves the choice in MENU_ON. Draws on /dev/tty.
+# item) and leaves the choice in MENU_ON. Draws on /dev/tty; once confirmed,
+# collapses to the title and the chosen values.
 MENU_ITEMS=(); MENU_HINTS=(); MENU_ON=()
 
 menu() {
   local mode="$1" title="$2" n="${#MENU_ITEMS[@]}" cur=0 i key rest drawn=0 any
+  local lines=$((n + 3)) sym label hint chosen
   if [ "$mode" = "single" ]; then
     for i in "${!MENU_ON[@]}"; do [ "${MENU_ON[$i]}" = 1 ] && cur=$i; done
   fi
   printf '\033[?25l' >/dev/tty
   while true; do
-    [ "$drawn" = 1 ] && printf '\033[%dA' "$((n + 2))" >/dev/tty
+    [ "$drawn" = 1 ] && printf '\033[%dA\033[J' "$lines" >/dev/tty
     drawn=1
-    printf '\033[2K\033[1m%s\033[0m\n' "$title" >/dev/tty
-    for ((i = 0; i < n; i++)); do
-      local box ptr=" " hint=""
+    {
+      printf '%s◆%s  %s%s%s\n' "$CYAN" "$R" "$B" "$title" "$R"
+      for ((i = 0; i < n; i++)); do
+        if [ "$mode" = "multi" ]; then
+          if [ "${MENU_ON[$i]}" = 1 ]; then sym="${GREEN}◼${R}"; else sym="${DIM}◻${R}"; fi
+        else
+          if [ "$i" = "$cur" ]; then sym="${GREEN}●${R}"; else sym="${DIM}○${R}"; fi
+        fi
+        hint=""
+        if [ "$i" = "$cur" ]; then
+          label="${MENU_ITEMS[$i]}"
+          [ -n "${MENU_HINTS[$i]:-}" ] && hint=" ${DIM}(${MENU_HINTS[$i]})${R}"
+        else
+          label="${DIM}${MENU_ITEMS[$i]}${R}"
+        fi
+        printf '%s│%s  %s %s%s\n' "$CYAN" "$R" "$sym" "$label" "$hint"
+      done
       if [ "$mode" = "multi" ]; then
-        if [ "${MENU_ON[$i]}" = 1 ]; then box="[x]"; else box="[ ]"; fi
+        printf '%s│%s  %s↑/↓%s to navigate • %sSpace:%s select • %sa:%s all • %sEnter:%s confirm\n' \
+          "$CYAN" "$R" "" "" "$DIM" "$R" "$DIM" "$R" "$DIM" "$R"
       else
-        if [ "$i" = "$cur" ]; then box="(*)"; else box="( )"; fi
+        printf '%s│%s  ↑/↓ to navigate • %sEnter:%s confirm\n' "$CYAN" "$R" "$DIM" "$R"
       fi
-      [ "$i" = "$cur" ] && ptr=">"
-      [ -n "${MENU_HINTS[$i]:-}" ] && hint=" \033[2m${MENU_HINTS[$i]}\033[0m"
-      printf "\033[2K %s %s %s$hint\n" "$ptr" "$box" "${MENU_ITEMS[$i]}" >/dev/tty
-    done
-    if [ "$mode" = "multi" ]; then
-      printf '\033[2K\033[2m up/down move, space toggle, a all, enter confirm\033[0m\n' >/dev/tty
-    else
-      printf '\033[2K\033[2m up/down move, enter confirm\033[0m\n' >/dev/tty
-    fi
+      printf '%s└%s\n' "$CYAN" "$R"
+    } >/dev/tty
 
     IFS= read -rsn1 key </dev/tty || key=""
     if [ "$key" = $'\x1b' ]; then
@@ -160,6 +179,13 @@ menu() {
         ;;
     esac
   done
+
+  chosen=""
+  for i in "${!MENU_ON[@]}"; do
+    [ "${MENU_ON[$i]}" = 1 ] && chosen="${chosen:+$chosen, }${MENU_ITEMS[$i]}"
+  done
+  printf '\033[%dA\033[J' "$lines" >/dev/tty
+  printf '%s◇%s  %s\n%s  %s%s%s\n%s\n' "$GREEN" "$R" "$title" "$BAR" "$DIM" "$chosen" "$R" "$BAR" >/dev/tty
   printf '\033[?25h' >/dev/tty
 }
 
@@ -233,7 +259,7 @@ if [ "$assume_yes" = 0 ] && [ -t 0 ] && [ -t 1 ]; then interactive=1; fi
 if [ "$interactive" = 1 ]; then
   # Show the cursor again however the script ends (Ctrl-C included).
   trap '{ printf "\033[?25h" >/dev/tty; } 2>/dev/null || true' EXIT
-  printf '\n\033[7m skills \033[0m %s\n\n' "$action"
+  printf '\n%s┌%s   %s%s skills %s  %s\n%s\n' "$GRAY" "$R" "$INV" "$CYAN" "$R" "$action" "$BAR"
 fi
 
 # Skills
@@ -243,7 +269,6 @@ if [ "${#names[@]}" -eq 0 ]; then
     for s in "${all_skills[@]}"; do MENU_ON+=(1); done
     menu multi "Which skills?"
     for i in "${!MENU_ON[@]}"; do [ "${MENU_ON[$i]}" = 1 ] && names+=("${all_skills[$i]}"); done
-    echo
   else
     names=("${all_skills[@]}")
   fi
@@ -257,7 +282,6 @@ if [ -z "$scope" ]; then
     MENU_ON=(1 0)
     menu single "Installation scope"
     if [ "${MENU_ON[1]}" = 1 ]; then scope="project"; else scope="global"; fi
-    echo
   else
     scope="global"
   fi
@@ -278,7 +302,6 @@ if [ "${#agents[@]}" -eq 0 ]; then
     done
     menu multi "Which agents?"
     for i in "${!MENU_ON[@]}"; do [ "${MENU_ON[$i]}" = 1 ] && agents+=("${agent_list[$i]}"); done
-    echo
   else
     agents=("$DEFAULT_AGENT")
   fi
@@ -328,12 +351,16 @@ prune_empty() {
   local dir="$1" stop="$2"
   while [ "$dir" != "$stop" ] && [ "$dir" != "/" ] && [ -d "$dir" ] && [ ! -L "$dir" ]; do
     rmdir "$dir" 2>/dev/null || break
-    echo "  removed empty $(echo "$dir" | sed "s|^$HOME|~|")"
+    say "${GREEN}✓${R}" "removed empty $(short "$dir")"
     dir="$(dirname "$dir")"
   done
 }
 
 short() { echo "$1" | sed "s|^$HOME|~|"; }
+
+# say <symbol> <text>: one result line under the gutter.
+say() { printf '%s  %s %s\n' "$BAR" "$1" "$2"; }
+warn() { printf '%s  %s %s\n' "$BAR" "${YELLOW}▲${R}" "$1" >&2; }
 
 # --- Run --------------------------------------------------------------------------
 if [ "$scope" = "project" ]; then stop="$PWD"; else stop="$HOME"; fi
@@ -344,7 +371,8 @@ for i in "${!dests[@]}"; do
   labels=""
   IFS=',' read -r -a group <<< "${dest_agents[$i]}"
   for a in "${group[@]}"; do labels="${labels:+$labels, }$(agent_label "$a")"; done
-  echo "$labels: $(short "$dest")"
+  [ "$i" = 0 ] && [ "$interactive" = 0 ] && printf '%s┌%s   %s%s skills %s  %s\n%s\n' "$GRAY" "$R" "$INV" "$CYAN" "$R" "$action" "$BAR"
+  printf '%s◇%s  %s %s%s%s\n' "$GREEN" "$R" "$labels" "$DIM" "$(short "$dest")" "$R"
 
   if [ -L "$dest" ]; then
     case "$(cd "$dest" && pwd -P)" in
@@ -362,12 +390,12 @@ for i in "${!dests[@]}"; do
     if [ "$action" = "uninstall" ]; then
       if points_into_repo "$target"; then
         rm "$target"
-        echo "  removed $name (link)"
+        say "${GREEN}✓${R}" "removed $name ${DIM}(link)${R}"
       elif [ -d "$target" ] && [ ! -L "$target" ] && diff -rq "$src" "$target" >/dev/null 2>&1; then
         rm -rf "$target"
-        echo "  removed $name (copy identical to this repo)"
+        say "${GREEN}✓${R}" "removed $name ${DIM}(copy identical to this repo)${R}"
       elif [ -e "$target" ] || [ -L "$target" ]; then
-        echo "  skip $name: not installed from this repo (or edited since), left as is" >&2
+        warn "skipped $name ${DIM}(not installed from this repo, or edited since; left as is)${R}"
         status=1
       else
         continue
@@ -377,27 +405,32 @@ for i in "${!dests[@]}"; do
     fi
 
     if [ -e "$target" ] && [ ! -L "$target" ]; then
-      echo "  skip $name: a real folder is there; move it away and re-run" >&2
+      warn "skipped $name ${DIM}(a real folder is there; move it away and re-run)${R}"
       status=1
       continue
     fi
     if [ -L "$target" ] && ! points_into_repo "$target"; then
-      echo "  skip $name: a symlink to somewhere else is there ($(readlink "$target"))" >&2
+      warn "skipped $name ${DIM}(a symlink to somewhere else is there: $(readlink "$target"))${R}"
       status=1
       continue
     fi
     mkdir -p "$dest"
     ln -sfn "$src" "$target"
-    echo "  linked $name"
+    say "${GREEN}✓${R}" "linked $name"
   done
 
   if [ "$action" = "uninstall" ]; then
-    [ "$touched" = 1 ] || echo "  nothing installed here"
+    [ "$touched" = 1 ] || say "${DIM}○${R}" "${DIM}nothing installed here${R}"
     prune_empty "$dest" "$stop"
   fi
+  printf '%s\n' "$BAR"
 done
 
-if [ "$action" = "install" ] && [ "$status" = 0 ]; then
-  echo "Done. Start a new agent session to pick the skills up."
+if [ "$status" != 0 ]; then
+  printf '%s└%s  %sFinished with skipped items (see ▲ above).%s\n' "$GRAY" "$R" "$YELLOW" "$R"
+elif [ "$action" = "install" ]; then
+  printf '%s└%s  %sDone.%s Start a new agent session to pick the skills up.\n' "$GRAY" "$R" "$GREEN" "$R"
+else
+  printf '%s└%s  %sDone.%s\n' "$GRAY" "$R" "$GREEN" "$R"
 fi
 exit "$status"
