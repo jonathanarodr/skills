@@ -25,18 +25,26 @@ On Claude Code 2.1.275 or later, one step does both: `/plugin install jonathanar
 ```bash
 git clone https://github.com/jonathanarodr/skills.git
 cd skills
-scripts/symlink.sh                       # every skill, for Claude Code
-scripts/symlink.sh split-prs             # only the skills you name
-scripts/symlink.sh -a codex              # another agent
-scripts/symlink.sh -a claude-code,codex  # several, or -a all
+scripts/symlink.sh            # interactive: pick skills, scope and agents
+scripts/symlink.sh uninstall  # interactive removal
 ```
 
-| Agent (`-a`) | Directory |
-|---|---|
-| `claude-code` (default) | `~/.claude/skills` |
-| `codex` | `~/.agents/skills` (also read by other harnesses that follow Agent Skills) |
+In a terminal, the script asks which skills, which scope (global, or the current directory's project) and which agents; Claude Code comes selected. Without prompts:
 
-Each skill is linked, not copied, so a `git pull` or a local edit shows up in the next session. The script never removes a real folder that is already there: it warns and skips it. `scripts/symlink.sh --remove` (with the same `-a`) takes the links away again; `--list` shows the agents and `--help` the options. Use either the plugin or the symlinks for Claude Code, not both, or each skill is listed twice.
+```bash
+scripts/symlink.sh -y                            # every skill, Claude Code, global
+scripts/symlink.sh split-prs -a codex            # one skill, another agent
+scripts/symlink.sh -a claude-code,cursor -p      # several agents, this project
+scripts/symlink.sh uninstall -a all -y           # remove everywhere
+```
+
+| Agent (`-a`) | Global directory | Project directory |
+|---|---|---|
+| `claude-code` (default) | `~/.claude/skills` | `.claude/skills` |
+| `codex`, `cursor`, `gemini-cli`, `github-copilot` | `~/.agents/skills` (shared) | `.agents/skills` |
+| `antigravity` | `~/.gemini/config/skills` | `.agents/skills` |
+
+Directories follow the [`skills` CLI](https://github.com/vercel-labs/skills). Each skill is linked, not copied, so a `git pull` or a local edit shows up in the next session. Install never replaces a real folder that is already there: it warns and skips it. Uninstall removes the links, and a copied skill only when it is identical to this repo's version; skills directories left empty are removed too. `--list` shows the agents found on this machine, `--help` every option. Use either the plugin or the symlinks for Claude Code, not both, or each skill is listed twice.
 
 ### Other harnesses: copy
 
