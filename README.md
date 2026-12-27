@@ -1,6 +1,6 @@
 # skills
 
-A collection of agent skills for everyday engineering work. Each skill is a self-contained folder that can be copied into an agent's skills directory and used as-is or adapted.
+A collection of agent skills for everyday engineering work. Each skill is a self-contained folder that works as-is or adapted, installed as a Claude Code plugin, linked from a checkout or copied into an agent's skills directory.
 
 ## Skills
 
@@ -11,21 +11,39 @@ A collection of agent skills for everyday engineering work. Each skill is a self
 
 ## Installation
 
-Copy the skill folder into your agent's skills directory. For Claude Code, replace `<skill>` with the folder name (for example `split-prs`):
+### Claude Code: plugin (recommended)
 
 ```bash
-# personal, available in every project
-cp -R skills/<skill> ~/.claude/skills/
+claude plugin marketplace add jonathanarodr/skills
+claude plugin install jonathanarodr-skills@jonathanarodr
+```
 
-# or for a single project
-cp -R skills/<skill> .claude/skills/
+On Claude Code 2.1.275 or later, one step does both: `/plugin install jonathanarodr-skills --marketplace jonathanarodr/skills`. The plugin installs every skill in this repo and picks up new versions with `claude plugin update jonathanarodr-skills`. Its skills are listed under the plugin name, for example `jonathanarodr-skills:split-prs`.
+
+### Local checkout: symlinks (for working on the skills)
+
+```bash
+git clone https://github.com/jonathanarodr/skills.git
+cd skills
+scripts/symlink.sh              # every skill
+scripts/symlink.sh split-prs    # or only the ones you name
+```
+
+The script links each skill into `~/.claude/skills` (Claude Code) and `~/.agents/skills` (Codex and other harnesses that read Agent Skills), so a `git pull` or a local edit shows up in the next session. It never removes a real folder that is already there: it warns and skips it. `scripts/symlink.sh --remove` takes the links away again. Use either the plugin or the symlinks, not both, or each skill is listed twice.
+
+### Other harnesses: copy
+
+Copy the skill folder into the harness's skills directory, for example:
+
+```bash
+cp -R skills/<skill> ~/.agents/skills/
 ```
 
 The skill is picked up in the next session.
 
 ## Conventions
 
-- Each skill is a folder under `skills/` containing a `SKILL.md` at its root. The folder name must equal the `name` field.
+- Each skill is a folder under `skills/` containing a `SKILL.md` at its root. The folder name must equal the `name` field. A new skill also goes in the `skills` list of `.claude-plugin/plugin.json`; bump `version` there and in `.claude-plugin/marketplace.json` on each release.
 - Tests live in each skill's `evals/` folder. Unit tests run locally at no cost. Tests that run the agent consume subscription quota or API credits.
 - Generated reports (`evals/results/`) are not versioned.
 - Evals are repo tooling, not part of a skill: skills stay harness-neutral, while the eval runners are Claude Code tools (`claude plugin eval`, the skill-creator trigger loop).

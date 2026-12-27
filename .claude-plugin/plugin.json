@@ -1,0 +1,16 @@
+{
+  "name": "jonathanarodr-skills",
+  "version": "0.1.0",
+  "description": "Agent skills for everyday engineering work: skill linting (skill-doctor) and splitting large changes into reviewer-aligned PRs (split-prs).",
+  "author": {
+    "name": "Jonathan Rodrigues",
+    "url": "https://github.com/jonathanarodr"
+  },
+  "repository": "https://github.com/jonathanarodr/skills",
+  "license": "MIT",
+  "keywords": ["engineering", "skills", "pull-requests", "code-review", "linting"],
+  "skills": [
+    "./skills/skill-doctor",
+    "./skills/split-prs"
+  ]
+}
